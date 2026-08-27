@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Emberfall</title>
+<meta name="description" content="The last fire is eleven floors down and going out. A roguelike about carrying the only light you have into somewhere that wants it out.">
+<meta name="theme-color" content="#12100e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312100e'/%3E%3Cpath d='M16 3c3.5 7 8 10 8 15a8 8 0 0 1-16 0c0-5 4.5-8 8-15z' fill='%23e2662a'/%3E%3Cpath d='M16 13c1.8 3.6 3.6 5.4 3.6 7.9a3.6 3.6 0 0 1-7.2 0c0-2.5 1.8-4.3 3.6-7.9z' fill='%23ffb066'/%3E%3Ccircle cx='16' cy='21.5' r='1.5' fill='%23fff2dd'/%3E%3C/svg%3E">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Emberfall">
+<meta property="og:description" content="The last fire is eleven floors down and going out. Get to it, and kill whatever's wrapped around it.">
+<meta name="twitter:card" content="summary">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Emberfall">
+
+<link rel="stylesheet" href="style.css">
+
+<!-- order matters, these share one global scope -->
+<script src="core.js" defer></script>
+<script src="entities.js" defer></script>
+<script src="render-ui.js" defer></script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<svg id="reticule" viewBox="0 0 26 26" fill="none">
+  <path d="M13 1 L15 5 L13 8 L11 5 Z" fill="#e2662a" opacity="0.9"/>
+  <path d="M13 25 L15 21 L13 18 L11 21 Z" fill="#e2662a" opacity="0.9"/>
+  <path d="M1 13 L5 11 L8 13 L5 15 Z" fill="#d8caae" opacity="0.6"/>
+  <path d="M25 13 L21 11 L18 13 L21 15 Z" fill="#d8caae" opacity="0.6"/>
+  <circle cx="13" cy="13" r="1.4" fill="#ff8b45"/>
+</svg>
+
+<div id="hud">
+  <div class="vitals-corner" id="vitals-corner">
+    <div class="vital-row" id="vital-hp">
+      <span class="vital-glyph" id="vital-hp-glyph"></span>
+      <span class="vital-track"><span class="vital-fill" id="vital-hp-fill"></span></span>
+      <span class="vital-num" id="vital-hp-num"></span>
+    </div>
+    <div class="vital-row" id="vital-torch">
+      <span class="vital-glyph" id="vital-torch-glyph"></span>
+      <span class="vital-track"><span class="vital-fill" id="vital-torch-fill"></span></span>
+      <span class="vital-num" id="vital-torch-num"></span>
+    </div>
+  </div>
+  <div class="objective" id="objective"></div>
+  <div id="tutor"></div>
+  <div class="prompt" id="prompt"></div>
+  <div id="log"></div>
+  <div class="rack" id="abilityrack"></div>
+  <div id="pickup-toast"></div>
+</div>
+
+<div id="mapview"><canvas id="minimap" width="520" height="400"></canvas></div>
+
+<div id="touch">
+  <div class="stick" id="stick"><div class="nub" id="nub"></div></div>
+</div>
+
+<div id="transition">
+  <div class="tnum num" id="tnum">2</div>
+  <div class="tname" id="tname">The Ossuary</div>
+  <div class="trule" id="trule"></div>
+</div>
+
+<div id="intro" aria-hidden="true">
+  <div class="intro-ember"></div>
+  <p class="intro-card" id="intro-card"></p>
+  <p class="intro-skip" id="intro-skip">press anything to skip</p>
+</div>
+
+<div class="overlay on" id="menu">
+  <div class="menu-depth" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="panel glass">
+    <svg class="emblem top" viewBox="0 0 320 26" aria-hidden="true">
+      <path d="M6 13 H118" /><path d="M202 13 H314" />
+      <path d="M118 13 C132 13 136 5 146 5 C154 5 158 9 160 13" />
+      <path d="M202 13 C188 13 184 5 174 5 C166 5 162 9 160 13" />
+      <path d="M118 13 C132 13 136 21 146 21 C154 21 158 17 160 13" />
+      <path d="M202 13 C188 13 184 21 174 21 C166 21 162 17 160 13" />
+      <circle class="bead" cx="160" cy="13" r="3.1" />
+      <circle cx="112" cy="13" r="1.5" /><circle cx="208" cy="13" r="1.5" />
+    </svg>
+    <h1 class="title">EMBER<br>FALL</h1>
+    <svg class="emblem" viewBox="0 0 320 26" aria-hidden="true">
+      <path d="M6 13 H118" /><path d="M202 13 H314" />
+      <path d="M118 13 C132 13 136 5 146 5 C154 5 158 9 160 13" />
+      <path d="M202 13 C188 13 184 5 174 5 C166 5 162 9 160 13" />
+      <path d="M118 13 C132 13 136 21 146 21 C154 21 158 17 160 13" />
+      <path d="M202 13 C188 13 184 21 174 21 C166 21 162 17 160 13" />
+      <circle class="bead" cx="160" cy="13" r="3.1" />
+      <circle cx="112" cy="13" r="1.5" /><circle cx="208" cy="13" r="1.5" />
+    </svg>
+    <p class="tagline">Eleven floors down. The fire is going out.</p>
+
+    <nav class="menu-list">
+      <button class="mitem" id="btn-kindling">Kindling</button>
+      <button class="mitem sug" id="btn-warden">Warden</button>
+      <button class="mitem" id="btn-ashen">Ashen</button>
+      <span class="menu-desc"
+            data-k="First time playing. Slower torch, softer hits, four draughts."
+            data-w="The intended fight. Start here if you play these often."
+            data-a="Torch burns fast, everything hits harder, one draught."></span>
+    </nav>
+
+    <div class="menu-foot">
+      <button class="btn ghost" id="btn-help">How it plays</button>
+      <button class="btn ghost" id="btn-bestiary">Bestiary</button>
+      <button class="btn ghost" id="btn-seed">Seeded run</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="help">
+  <div class="panel glass" style="width:min(640px,100%);">
+    <p class="eyebrow">Controls</p>
+    <h2 style="margin:0 0 22px; font-size:30px; font-weight:400; letter-spacing:0.08em; text-transform:uppercase;">How it plays</h2>
+    <div class="divider"><span>The five things that matter</span></div>
+    <div class="brief">
+      <div class="brief-row">
+        <span class="brief-n">1</span>
+        <div><b>Embers are everything.</b> They fuel your torch, pay for your spells, and buy your upgrades. They drain the whole time you're walking.</div>
+      </div>
+      <div class="brief-row">
+        <span class="brief-n">2</span>
+        <div><b>Light is safety.</b> Anything standing in the dark hits 40% harder and shrugs off a third of your damage. It also drops far more embers when it dies.</div>
+      </div>
+      <div class="brief-row">
+        <span class="brief-n">3</span>
+        <div><b>Braziers are home.</b> Stand in one to refill your torch and to spend levels you've earned. Let the torch go out and the cold starts killing you.</div>
+      </div>
+      <div class="brief-row">
+        <span class="brief-n">4</span>
+        <div><b>Hold F to flare.</b> Your torch flares up and you see a long way, at the cost of embers pouring out. Use it when you're lost or something is lurking.</div>
+      </div>
+      <div class="brief-row">
+        <span class="brief-n">5</span>
+        <div><b>Find the stairs, go down.</b> A boss waits on floors 3, 6 and 9. The Ashheart is on 11.</div>
+      </div>
+    </div>
+
+    <p class="tagline">None of it is yours. You carry it anyway.</p>
+
+    <div class="divider"><span>Keys</span></div>
+    <div class="keycaps">
+      <div class="keycap-row"><kbd>W A S D</kbd><span>Move</span></div>
+      <div class="keycap-row"><kbd>L click</kbd><span>Attack</span></div>
+      <div class="keycap-row"><kbd>R hold</kbd><span>Heavy swing. Soft hits wear a guard down, hard ones break it</span></div>
+      <div class="keycap-row"><kbd>Space</kbd><span>Dash, brief invulnerability</span></div>
+      <div class="keycap-row"><kbd>1 - 4</kbd><span>Abilities, cost embers</span></div>
+      <div class="keycap-row"><kbd>E</kbd><span>Chests, shrines, stairs, kindle</span></div>
+      <div class="keycap-row"><kbd>Q</kbd><span>Drink a draught</span></div>
+      <div class="keycap-row"><kbd>I</kbd><span>Pack and gear</span></div>
+      <div class="keycap-row"><kbd>F</kbd><span>Hold to flare the torch</span></div>
+      <div class="keycap-row"><kbd>Tab</kbd><span>Hold for the map</span></div>
+      <div class="keycap-row"><kbd>M</kbd><span>Mute</span></div>
+      <div class="keycap-row"><kbd>Esc</kbd><span>Pause</span></div>
+    </div>
+    <div class="brief" style="margin-top:22px;">
+      <div class="brief-row">
+        <span class="brief-n">!</span>
+        <div><b>Guard.</b> Brutes, Wardens, Cinder Priests and bosses have a grey bar above their health. Light attacks barely dent it. Hold right mouse until the ring around you flashes gold, then release to break their guard and stagger them.</div>
+      </div>
+      <div class="brief-row">
+        <span class="brief-n">!</span>
+        <div><b>Reading yourself.</b> The red arc around your character is health, the orange arc is embers. Dots under your feet are dash charges. The screen closes in and reddens as you get hurt.</div>
+      </div>
+    </div>
+    <div style="margin-top:24px; text-align:center;">
+      <button class="btn" id="btn-help-close">Back</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pause">
+  <div class="panel glass" style="width:min(460px,100%); text-align:center;">
+    <p class="eyebrow">Paused</p>
+    <h2 style="margin:0 0 8px; font-size:32px; font-weight:400; letter-spacing:0.1em; text-transform:uppercase;">Paused</h2>
+    <p class="tagline" id="pause-sub">The dungeon waits. It's got time.</p>
+    <div style="margin-top:26px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn" id="btn-resume">Resume</button>
+      <button class="btn ghost" id="btn-abandon">Abandon run</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="inventory">
+  <div class="panel glass">
+    <div class="inv-head">
+      <h2>Pack and kit</h2>
+      <button class="btn ghost" id="btn-closeinv" style="padding:9px 20px;">Close</button>
+    </div>
+    <div class="inv-grid">
+      <div>
+        <p class="eyebrow">Worn</p>
+        <div id="equip-list"></div>
+        <p class="eyebrow" style="margin-top:22px;">Derived</p>
+        <div id="derived" style="display:grid; grid-template-columns:1fr 1fr; gap:8px 16px;"></div>
+      </div>
+      <div>
+        <p class="eyebrow">Carried</p>
+        <div class="pack-list" id="pack-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="bestiary">
+  <div class="panel glass">
+    <div class="inv-head">
+      <h2>What lives down there</h2>
+      <button class="btn ghost" id="btn-closebes" style="padding:9px 20px;">Close</button>
+    </div>
+    <p class="eyebrow" id="bestiary-count"></p>
+    <div id="bestiary-list"></div>
+  </div>
+</div>
+
+<div class="overlay" id="levelup">
+  <div class="panel glass" style="width:min(760px,100%);">
+    <p class="eyebrow" id="lu-eyebrow">Level up</p>
+    <h2 style="margin:0; font-size:32px; font-weight:400; letter-spacing:0.08em; text-transform:uppercase;" id="lu-title">Choose your gift</h2>
+    <p class="tagline" style="margin-inline:0;" id="lu-sub">Take one, lose the rest.</p>
+    <div class="choice-grid" id="lu-choices"></div>
+  </div>
+</div>
+
+<div class="overlay" id="gameover">
+  <div class="panel glass" style="width:min(620px,100%); text-align:center;">
+    <h2 class="death-title" id="go-title">You fell</h2>
+    <p class="tagline" id="go-sub">The dark closes over where you were standing.</p>
+    <div class="summary-grid" id="go-summary"></div>
+    <button class="btn" id="btn-retry">Descend again</button>
+  </div>
+</div>
+</body>
+</html>
