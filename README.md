@@ -24,7 +24,7 @@ Play over here: https://janirusepa-design.github.io/ember-fall/
 
 - All 11 floors use the same generator with a different palette. They should each have their own rule and they don't yet.
 - The affixes are just stat percentages, which is the most generic part of it.
-- Game still works best with a mouse, so it's rough on a phone even though the touch controls work.
+- Game still works best with a mouse, so it's rough on a touchpad or phone even though the touch controls work.
 - No save system yet, need to add that soon
 
 ## The trick
